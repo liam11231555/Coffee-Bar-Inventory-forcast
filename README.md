@@ -1,4 +1,4 @@
-BarStock Forecast (EN / မြန်မာ)
+# BarStock Forecast (EN / မြန်မာ)
 
 Coffee bar inventory and next-week order forecast web app, split into `index.html`, `styles.css`, and `app.js` for GitHub Pages.
 
