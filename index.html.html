@@ -1,0 +1,1414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Bar Inventory & Next Week Forecast | စတော့နှင့် အော်ဒါခန့်မှန်းချက်</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans Myanmar -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Myanmar:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Myanmar', 'sans-serif'],
+          },
+          colors: {
+            espresso: {
+              50: '#faf7f5',
+              100: '#f3ede8',
+              200: '#e6d7cc',
+              300: '#d4baa6',
+              400: '#be967a',
+              500: '#a67453',
+              600: '#8d5b3e',
+              700: '#724630',
+              800: '#4a2c1d',
+              900: '#2d1a10',
+            },
+            crema: {
+              400: '#e6a84c',
+              500: '#d4902b',
+              600: '#b8761c',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth scrollbars and clean number input styling */
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      opacity: 1;
+    }
+    .glass-header {
+      background: rgba(250, 247, 245, 0.9);
+      backdrop-filter: blur(8px);
+    }
+  </style>
+</head>
+<body class="bg-espresso-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="glass-header sticky top-0 z-30 border-b border-espresso-200 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <!-- Brand & Title -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-espresso-800 text-crema-400 flex items-center justify-center shadow-sm shrink-0">
+            <!-- Coffee Cup SVG Icon -->
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M17 8h1a4 4 0 1 1 0 8h-1"/>
+              <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/>
+              <line x1="6" x2="6" y1="2" y2="4"/>
+              <line x1="10" x2="10" y1="2" y2="4"/>
+              <line x1="14" x2="14" y1="2" y2="4"/>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-lg sm:text-xl font-bold text-espresso-900 leading-tight">
+              BarStock Forecast
+            </h1>
+            <p class="text-xs text-espresso-600">
+              Specialty Coffee Inventory & Next Week Order &bull; စတော့နှင့် နောက်အပတ်အော်ဒါခန့်မှန်းချက်
+            </p>
+          </div>
+        </div>
+
+        <!-- Global Actions -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Currency Toggle -->
+          <div class="inline-flex items-center rounded-lg border border-espresso-200 bg-white p-0.5 text-xs font-medium">
+            <button id="currencyAedBtn" onclick="setCurrency('AED')" class="px-2.5 py-1.5 rounded-md transition bg-espresso-800 text-white">AED</button>
+            <button id="currencyUsdBtn" onclick="setCurrency('USD')" class="px-2.5 py-1.5 rounded-md transition text-slate-600 hover:text-espresso-900">USD</button>
+            <button id="currencyMmkBtn" onclick="setCurrency('MMK')" class="px-2.5 py-1.5 rounded-md transition text-slate-600 hover:text-espresso-900">MMK</button>
+          </div>
+
+          <button onclick="openSheetSyncModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs sm:text-sm font-medium transition">
+            <span id="syncDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span>Sheet Sync <span class="hidden sm:inline font-normal">/ ချိတ်ရန်</span></span>
+          </button>
+
+          <button onclick="openHistoryModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-espresso-200 bg-white hover:bg-espresso-50 text-espresso-900 text-xs sm:text-sm font-medium transition">
+            <span>History <span class="hidden sm:inline font-normal">/ မှတ်တမ်း</span> (<span id="historyCountBadge">0</span>)</span>
+          </button>
+
+          <button onclick="openItemModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-espresso-800 hover:bg-espresso-900 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+            <span>Add Item <span class="hidden sm:inline opacity-80 font-normal">/ ပစ္စည်းထည့်ရန်</span></span>
+          </button>
+
+          <button onclick="openOrderModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-crema-500 hover:bg-crema-600 text-white text-xs sm:text-sm font-medium shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+            <span>Order List <span class="hidden sm:inline opacity-90 font-normal">/ အော်ဒါစာရင်း</span></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex-1 w-full space-y-6">
+
+    <!-- 1. Dashboard Summary Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- Total Tracked Items -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso-200/80 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Total Items</p>
+            <p class="text-[11px] text-espresso-600 mt-0.5">စုစုပေါင်း ပစ္စည်းအမျိုးအစား</p>
+          </div>
+          <span class="p-2 rounded-lg bg-espresso-100 text-espresso-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>
+          </span>
+        </div>
+        <p id="statTotalItems" class="text-2xl sm:text-3xl font-bold text-espresso-900 mt-3">0</p>
+      </div>
+
+      <!-- Items to Order -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-amber-200 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-amber-700 uppercase tracking-wide">Items to Order</p>
+            <p class="text-[11px] text-amber-600 mt-0.5">မှာယူရန်လိုအပ်သော ပစ္စည်း</p>
+          </div>
+          <span class="p-2 rounded-lg bg-amber-50 text-amber-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>
+          </span>
+        </div>
+        <p id="statItemsToOrder" class="text-2xl sm:text-3xl font-bold text-amber-700 mt-3">0</p>
+      </div>
+
+      <!-- Critical Stock -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-rose-200 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-rose-700 uppercase tracking-wide">Critical Stock</p>
+            <p class="text-[11px] text-rose-600 mt-0.5">အရေးပေါ် ကုန်ခါနီးပစ္စည်း</p>
+          </div>
+          <span class="p-2 rounded-lg bg-rose-50 text-rose-600">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          </span>
+        </div>
+        <p id="statCriticalItems" class="text-2xl sm:text-3xl font-bold text-rose-600 mt-3">0</p>
+      </div>
+
+      <!-- Estimated Order Cost -->
+      <div class="bg-white rounded-2xl p-4 sm:p-5 border border-espresso-200/80 shadow-sm">
+        <div class="flex items-start justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500 uppercase tracking-wide">Est. Weekly Cost</p>
+            <p class="text-[11px] text-espresso-600 mt-0.5">ခန့်မှန်း အော်ဒါကုန်ကျစရိတ်</p>
+          </div>
+          <span class="p-2 rounded-lg bg-emerald-50 text-emerald-700">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </span>
+        </div>
+        <p id="statEstCost" class="text-xl sm:text-2xl font-bold text-emerald-700 mt-3 truncate">AED 0.00</p>
+      </div>
+    </section>
+
+    <!-- 2. Controls Bar: Search, Filters, View Toggle, Quick Actions -->
+    <section class="bg-white rounded-2xl p-4 border border-espresso-200/80 shadow-sm space-y-4">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- Search -->
+        <div class="relative flex-1 max-w-md">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input
+            type="text"
+            id="searchInput"
+            oninput="renderInventory()"
+            placeholder="Search item or category... (ပစ္စည်းအမည် ရှာရန်)"
+            class="w-full pl-10 pr-4 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400 focus:border-crema-400 bg-espresso-50/40"
+          />
+        </div>
+
+        <!-- View Toggle & Utilities -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-xl border border-espresso-200 p-0.5 bg-espresso-50/60">
+            <button id="toggleAllBtn" onclick="setOrderOnlyMode(false)" class="px-3 py-1.5 rounded-lg text-xs font-medium transition bg-white text-espresso-900 shadow-sm">
+              All Items (အားလုံး)
+            </button>
+            <button id="toggleOrderBtn" onclick="setOrderOnlyMode(true)" class="px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-espresso-900">
+              Order List Only (မှာရန်သာ)
+            </button>
+          </div>
+
+          <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-espresso-200 bg-white hover:bg-espresso-50 text-xs font-medium text-slate-700 transition" title="Export CSV for Excel">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            CSV
+          </button>
+
+          <button onclick="exportJSON()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-espresso-200 bg-white hover:bg-espresso-50 text-xs font-medium text-slate-700 transition" title="Backup JSON">
+            JSON Backup
+          </button>
+
+          <label class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-espresso-200 bg-white hover:bg-espresso-50 text-xs font-medium text-slate-700 transition cursor-pointer" title="Restore JSON Backup">
+            Restore
+            <input type="file" accept="application/json,.json" onchange="importJSON(event)" class="hidden" />
+          </label>
+
+          <button onclick="confirmResetDefaults()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-espresso-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-xs font-medium text-slate-600 transition" title="Reset sample data">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            Reset
+          </button>
+        </div>
+      </div>
+
+      <!-- Category Filter Pills -->
+      <div id="categoryPills" class="flex flex-wrap items-center gap-2 pt-1">
+        <!-- Populated by JS -->
+      </div>
+    </section>
+
+    <!-- 3. Forecast Formula Info Strip -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-espresso-100/80 border border-espresso-200 text-xs text-espresso-800">
+      <div class="flex items-center gap-2">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-espresso-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <span>
+          <strong>Forecast Formula:</strong> Avg Daily Usage &times; 7 days &times; (1 + Safety Buffer %)
+          <span class="hidden md:inline text-espresso-600">&bull; Edit Current Stock or Usage directly for instant recalculation.</span>
+        </span>
+      </div>
+      <div class="flex items-center gap-3 text-[11px] font-medium">
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> OK</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-500"></span> Order Soon</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span> Critical</span>
+      </div>
+    </div>
+
+    <!-- 4. Desktop Table View -->
+    <section class="hidden lg:block bg-white rounded-2xl border border-espresso-200/80 shadow-sm overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-espresso-50 border-b border-espresso-200 text-[11px] uppercase tracking-wider text-espresso-700">
+              <th class="py-3.5 px-4 font-semibold">Item Name<br><span class="font-normal normal-case text-espresso-500">ပစ္စည်းအမည်</span></th>
+              <th class="py-3.5 px-3 font-semibold">Category<br><span class="font-normal normal-case text-espresso-500">အမျိုးအစား</span></th>
+              <th class="py-3.5 px-3 font-semibold text-right">Current Stock<br><span class="font-normal normal-case text-espresso-500">လက်ကျန်</span></th>
+              <th class="py-3.5 px-3 font-semibold text-right">Avg Daily<br><span class="font-normal normal-case text-espresso-500">နေ့စဉ်သုံး</span></th>
+              <th class="py-3.5 px-3 font-semibold text-right">Buffer %<br><span class="font-normal normal-case text-espresso-500">အပို %</span></th>
+              <th class="py-3.5 px-3 font-semibold text-right">7-Day Forecast<br><span class="font-normal normal-case text-espresso-500">နောက်အပတ်လိုအပ်</span></th>
+              <th class="py-3.5 px-3 font-semibold text-right">Order Qty<br><span class="font-normal normal-case text-espresso-500">မှာယူရန်</span></th>
+              <th class="py-3.5 px-3 font-semibold text-center">Status<br><span class="font-normal normal-case text-espresso-500">အခြေအနေ</span></th>
+              <th class="py-3.5 px-4 font-semibold text-right">Actions<br><span class="font-normal normal-case text-espresso-500">ပြင်/ဖျက်</span></th>
+            </tr>
+          </thead>
+          <tbody id="desktopTableBody" class="divide-y divide-espresso-100 text-sm">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+      <div id="desktopEmptyState" class="hidden py-12 text-center text-slate-500">
+        <p class="font-medium">No items match your current filter.</p>
+        <p class="text-xs mt-1">ရှာဖွေထားသော ပစ္စည်း မတွေ့ပါ။</p>
+      </div>
+    </section>
+
+    <!-- 5. Mobile Card View -->
+    <section id="mobileCardsContainer" class="lg:hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <!-- Populated by JS -->
+    </section>
+    <div id="mobileEmptyState" class="hidden lg:hidden py-12 text-center bg-white rounded-2xl border border-espresso-200 text-slate-500">
+      <p class="font-medium">No items match your current filter.</p>
+      <p class="text-xs mt-1">ရှာဖွေထားသော ပစ္စည်း မတွေ့ပါ။</p>
+    </div>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-espresso-200/80 bg-white/60 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>All changes are automatically saved to your device &bull; အချက်အလက်များကို အလိုအလျောက် သိမ်းဆည်းထားပါသည်။</p>
+      <p id="lastUpdatedLabel">Last saved: Just now</p>
+    </div>
+  </footer>
+
+  <!-- ADD / EDIT ITEM MODAL -->
+  <div id="itemModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-espresso-200 w-full max-w-lg max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-espresso-100">
+        <div>
+          <h2 id="itemModalTitle" class="text-lg font-bold text-espresso-900">Add New Item</h2>
+          <p class="text-xs text-espresso-600">ပစ္စည်းအသစ် ထည့်သွင်းရန် / ပြင်ဆင်ရန်</p>
+        </div>
+        <button onclick="closeItemModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="itemForm" onsubmit="saveItemForm(event)" class="p-5 space-y-4">
+        <input type="hidden" id="editItemId" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Item Name (ပစ္စည်းအမည်) *</label>
+          <input type="text" id="itemName" required placeholder="e.g., Single Origin Beans (Brazil)"
+            class="w-full px-3.5 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Category (အမျိုးအစား) *</label>
+            <select id="itemCategory" required
+              class="w-full px-3.5 py-2 rounded-xl border border-espresso-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-crema-400">
+              <option value="Beans">Beans (ကော်ဖီစေ့)</option>
+              <option value="Milk & Dairy">Milk & Dairy (နို့နှင့် နို့ထွက်ပစ္စည်း)</option>
+              <option value="Syrups">Syrups (ဆီရပ်)</option>
+              <option value="Cups & Packaging">Cups & Packaging (ခွက်နှင့်ထုပ်ပိုး)</option>
+              <option value="Tea">Tea (လက်ဖက်ခြောက်)</option>
+              <option value="Other">Other (အခြား)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Unit (ယူနစ်) *</label>
+            <input type="text" id="itemUnit" required placeholder="kg, L, bottles, sleeves..."
+              class="w-full px-3.5 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Current Stock</label>
+            <input type="number" step="0.1" min="0" id="itemStock" required
+              class="w-full px-3 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Avg Daily Use</label>
+            <input type="number" step="0.05" min="0" id="itemDailyUsage" required
+              class="w-full px-3 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Buffer (%)</label>
+            <input type="number" step="1" min="0" max="100" id="itemBuffer" required value="15"
+              class="w-full px-3 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Unit Price (Optional - <span id="modalCurrencyLabel">AED</span>)</label>
+          <input type="number" step="0.01" min="0" id="itemPrice" placeholder="0.00"
+            class="w-full px-3.5 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-espresso-100">
+          <button type="button" onclick="closeItemModal()" class="px-4 py-2 rounded-xl border border-espresso-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-900 text-white text-sm font-medium shadow-sm transition">
+            Save Item (သိမ်းဆည်းမည်)
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- PURCHASE ORDER GENERATOR MODAL -->
+  <div id="orderModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-espresso-200 w-full max-w-xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-espresso-100">
+        <div>
+          <h2 class="text-lg font-bold text-espresso-900">Supplier Order List</h2>
+          <p class="text-xs text-espresso-600">WhatsApp / Supplier သို့ ပို့ရန် အော်ဒါစာရင်း</p>
+        </div>
+        <button onclick="closeOrderModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 flex-1 overflow-y-auto space-y-3">
+        <p class="text-xs text-slate-600">
+          Only items with <strong>Suggested Order Qty &gt; 0</strong> are included below. Ready to copy and paste into WhatsApp or email:
+        </p>
+        <textarea id="orderTextPreview" readonly rows="12"
+          class="w-full p-3.5 rounded-xl border border-espresso-200 bg-espresso-50/70 font-mono text-xs sm:text-sm text-slate-800 focus:outline-none"></textarea>
+      </div>
+
+      <div class="px-5 py-4 border-t border-espresso-100 bg-espresso-50/40 flex flex-wrap items-center justify-between gap-2">
+        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-espresso-200 bg-white hover:bg-espresso-50 text-sm font-medium text-slate-700 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download CSV
+        </button>
+
+        <div class="flex items-center gap-2">
+          <button onclick="closeOrderModal()" class="px-4 py-2 rounded-xl border border-espresso-200 text-sm font-medium text-slate-600 hover:bg-white transition">
+            Close
+          </button>
+          <button onclick="copyOrderText()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-crema-500 hover:bg-crema-600 text-white text-sm font-medium shadow-sm transition">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+            Copy Order (ကူးယူမည်)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONFIRMATION MODAL (replaces confirm()) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-espresso-200 w-full max-w-sm p-5 space-y-4">
+      <div>
+        <h3 id="confirmModalTitle" class="text-base font-bold text-espresso-900">Are you sure?</h3>
+        <p id="confirmModalMessage" class="text-sm text-slate-600 mt-1"></p>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl border border-espresso-200 text-sm font-medium text-slate-600 hover:bg-slate-50 transition">
+          Cancel
+        </button>
+        <button id="confirmActionBtn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-medium shadow-sm transition">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GOOGLE SHEETS SYNC & APPS SCRIPT GUIDE MODAL -->
+  <div id="sheetSyncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-espresso-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-espresso-100">
+        <div>
+          <h2 class="text-lg font-bold text-espresso-900">Google Sheets Live Sync</h2>
+          <p class="text-xs text-espresso-600">Apps Script Web App URL ဖြင့် ချိတ်ဆက်ရန်</p>
+        </div>
+        <button onclick="closeSheetSyncModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-4 text-sm">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Apps Script Web App URL</label>
+          <input type="url" id="sheetWebhookUrl" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3.5 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          <p id="sheetSyncStatusText" class="text-xs text-slate-500 mt-1.5">Not connected yet (မချိတ်ဆက်ရသေးပါ)</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2">
+          <button onclick="saveAndTestSheetUrl()" class="px-3.5 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-900 text-white text-xs font-medium transition">
+            Save &amp; Test (သိမ်းပြီး စမ်းမည်)
+          </button>
+          <button onclick="pullFromGoogleSheet()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-medium transition">
+            Pull from Sheet (ဆွဲယူမည်)
+          </button>
+          <button onclick="pushToGoogleSheet()" class="px-3.5 py-2 rounded-xl bg-crema-500 hover:bg-crema-600 text-white text-xs font-medium transition">
+            Push to Sheet (ပို့မည်)
+          </button>
+        </div>
+
+        <div class="rounded-xl border border-espresso-200 bg-espresso-50/70 p-4 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wide text-espresso-800">Setup Guide / ထည့်သွင်းနည်း</h3>
+            <button onclick="copyAppsScriptGuide()" class="px-2.5 py-1 rounded-lg bg-white border border-espresso-200 text-xs font-medium text-espresso-800 hover:bg-espresso-100 transition">
+              Copy Code.gs
+            </button>
+          </div>
+          <ol class="list-decimal list-inside text-xs text-slate-700 space-y-1">
+            <li>Open your Google Sheet &rarr; <strong>Extensions &rarr; Apps Script</strong>.</li>
+            <li>Paste the <code>Code.gs</code> script (copied above) and click Save.</li>
+            <li>Click <strong>Deploy &rarr; New deployment &rarr; Web app</strong> (Execute as: <em>Me</em>, Access: <em>Anyone</em>).</li>
+            <li>Copy the <code>/exec</code> URL above and click <strong>Save &amp; Test</strong>.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ORDER HISTORY SNAPSHOTS MODAL -->
+  <div id="historyModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso-900/50 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-espresso-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-espresso-100">
+        <div>
+          <h2 class="text-lg font-bold text-espresso-900">Order History Snapshots</h2>
+          <p class="text-xs text-espresso-600">ရက်စွဲအလိုက် အော်ဒါမှတ်တမ်းများ</p>
+        </div>
+        <button onclick="closeHistoryModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-3 flex-1">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input type="text" id="snapshotNoteInput" placeholder="Optional note (e.g., Week 1 Supplier Order)..."
+            class="flex-1 px-3.5 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400" />
+          <button onclick="saveOrderSnapshot()" class="px-4 py-2 rounded-xl bg-espresso-800 hover:bg-espresso-900 text-white text-sm font-medium whitespace-nowrap transition">
+            Save Snapshot (မှတ်တမ်းသိမ်းမည်)
+          </button>
+        </div>
+        <div id="historyListContainer" class="space-y-2.5 pt-1">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+    <div class="bg-espresso-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      <span id="toastMessage">Saved!</span>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. DEFAULT DATA & STATE MANAGEMENT
+    // =========================================================
+    const STORAGE_KEY = 'barstock_coffee_inventory_v1';
+    const CURRENCY_KEY = 'barstock_currency_v1';
+    const SHEET_URL_KEY = 'barstock_apps_script_url_v1';
+    const HISTORY_KEY = 'barstock_order_history_v1';
+
+    const CATEGORIES = ['All', 'Beans', 'Milk & Dairy', 'Syrups', 'Cups & Packaging', 'Tea', 'Other'];
+
+    const DEFAULT_ITEMS = [
+      { id: '1', name: 'Espresso Beans (House Blend)', category: 'Beans', unit: 'kg', currentStock: 6.5, avgDailyUsage: 1.5, bufferPct: 15, unitPrice: 85 },
+      { id: '2', name: 'Single Origin Beans (Brazil)', category: 'Beans', unit: 'kg', currentStock: 0, avgDailyUsage: 0.6, bufferPct: 15, unitPrice: 110 },
+      { id: '3', name: 'Full Cream Milk', category: 'Milk & Dairy', unit: 'L', currentStock: 18, avgDailyUsage: 6, bufferPct: 15, unitPrice: 6.5 },
+      { id: '4', name: 'Oat Milk', category: 'Milk & Dairy', unit: 'L', currentStock: 5, avgDailyUsage: 2.2, bufferPct: 15, unitPrice: 14 },
+      { id: '5', name: 'Almond Milk', category: 'Milk & Dairy', unit: 'L', currentStock: 6, avgDailyUsage: 0.8, bufferPct: 15, unitPrice: 15 },
+      { id: '6', name: 'Vanilla Syrup', category: 'Syrups', unit: 'bottles', currentStock: 2, avgDailyUsage: 0.4, bufferPct: 15, unitPrice: 38 },
+      { id: '7', name: 'Caramel Syrup', category: 'Syrups', unit: 'bottles', currentStock: 3, avgDailyUsage: 0.3, bufferPct: 15, unitPrice: 38 },
+      { id: '8', name: 'Cold Cups (12oz)', category: 'Cups & Packaging', unit: 'sleeves', currentStock: 4, avgDailyUsage: 1.0, bufferPct: 15, unitPrice: 22 },
+      { id: '9', name: 'Hot Cups (8oz)', category: 'Cups & Packaging', unit: 'sleeves', currentStock: 9, avgDailyUsage: 1.1, bufferPct: 15, unitPrice: 18 },
+      { id: '10', name: 'Cup Lids', category: 'Cups & Packaging', unit: 'sleeves', currentStock: 12, avgDailyUsage: 2.0, bufferPct: 15, unitPrice: 12 },
+      { id: '11', name: 'Coffee Filters', category: 'Cups & Packaging', unit: 'boxes', currentStock: 2, avgDailyUsage: 0.2, bufferPct: 15, unitPrice: 28 },
+      { id: '12', name: 'Paper Napkins', category: 'Cups & Packaging', unit: 'boxes', currentStock: 1.5, avgDailyUsage: 0.4, bufferPct: 15, unitPrice: 24 },
+      { id: '13', name: 'Black Tea Bags', category: 'Tea', unit: 'boxes', currentStock: 4, avgDailyUsage: 0.3, bufferPct: 15, unitPrice: 19 },
+      { id: '14', name: 'Chamomile Mint Tea', category: 'Tea', unit: 'boxes', currentStock: 1, avgDailyUsage: 0.2, bufferPct: 15, unitPrice: 25 }
+    ];
+
+    let items = [];
+    let selectedCategory = 'All';
+    let orderOnlyMode = false;
+    let currency = 'AED';
+    let sheetWebhookUrl = '';
+    let orderHistory = [];
+    let confirmCallback = null;
+
+    const APPS_SCRIPT_TEMPLATE = `const SHEET_TAB_NAME = 'BarStock_Sync';
+const HISTORY_TAB_NAME = 'BarStock_History';
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const s = ss.getSheetByName(SHEET_TAB_NAME) || ss.insertSheet(SHEET_TAB_NAME);
+  const h = ss.getSheetByName(HISTORY_TAB_NAME) || ss.insertSheet(HISTORY_TAB_NAME);
+  const rows = s.getLastRow() > 1 ? s.getRange(2, 1, s.getLastRow() - 1, 8).getValues() : [];
+  const items = rows.filter(r => r[1]).map(r => ({
+    id: String(r[0]), name: String(r[1]), category: String(r[2]), unit: String(r[3]),
+    currentStock: Number(r[4])||0, avgDailyUsage: Number(r[5])||0, bufferPct: Number(r[6])||15, unitPrice: Number(r[7])||0
+  }));
+  const hRows = h.getLastRow() > 1 ? h.getRange(2, 1, h.getLastRow() - 1, 6).getValues() : [];
+  const history = hRows.filter(r => r[0]).map(r => ({
+    id: String(r[0]), savedAt: String(r[1]), currency: String(r[2]),
+    itemCount: Number(r[3])||0, totalOrderCost: Number(r[4])||0,
+    ...(JSON.parse(String(r[5] || '{}')))
+  })).reverse();
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, items, history }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+function doPost(e) {
+  const payload = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const s = ss.getSheetByName(SHEET_TAB_NAME) || ss.insertSheet(SHEET_TAB_NAME);
+  const h = ss.getSheetByName(HISTORY_TAB_NAME) || ss.insertSheet(HISTORY_TAB_NAME);
+  if (Array.isArray(payload.items)) {
+    if (s.getLastRow() > 1) s.getRange(2, 1, s.getLastRow() - 1, 8).clearContent();
+    if (payload.items.length) {
+      s.getRange(2, 1, payload.items.length, 8).setValues(payload.items.map(i => [
+        i.id, i.name, i.category, i.unit, i.currentStock, i.avgDailyUsage, i.bufferPct, i.unitPrice || 0
+      ]));
+    }
+  }
+  if (payload.snapshot && payload.snapshot.id) {
+    h.appendRow([payload.snapshot.id, payload.snapshot.savedAt, payload.snapshot.currency,
+      payload.snapshot.itemCount, payload.snapshot.totalOrderCost,
+      JSON.stringify({ lines: payload.snapshot.lines || [], note: payload.snapshot.note || '' })]);
+  }
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}`;
+
+    // =========================================================
+    // 2. INITIALIZATION & PERSISTENCE
+    // =========================================================
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          items = JSON.parse(saved);
+        } else {
+          items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        }
+        const savedCurrency = localStorage.getItem(CURRENCY_KEY);
+        if (savedCurrency) currency = savedCurrency;
+        sheetWebhookUrl = localStorage.getItem(SHEET_URL_KEY) || '';
+        const savedHistory = localStorage.getItem(HISTORY_KEY);
+        orderHistory = savedHistory ? JSON.parse(savedHistory) : [];
+      } catch (err) {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+        orderHistory = [];
+      }
+      updateCurrencyButtons();
+      updateHistoryBadge();
+      updateSyncIndicator(sheetWebhookUrl ? 'amber' : 'slate', sheetWebhookUrl ? 'Configured' : 'Not connected');
+      renderCategoryPills();
+      renderInventory();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        localStorage.setItem(HISTORY_KEY, JSON.stringify(orderHistory));
+        updateHistoryBadge();
+        const now = new Date();
+        document.getElementById('lastUpdatedLabel').textContent =
+          `Last saved: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        console.error('Could not save to localStorage:', err);
+      }
+    }
+
+    function updateHistoryBadge() {
+      const el = document.getElementById('historyCountBadge');
+      if (el) el.textContent = orderHistory.length;
+    }
+
+    function updateSyncIndicator(color, label) {
+      const dot = document.getElementById('syncDot');
+      const text = document.getElementById('sheetSyncStatusText');
+      if (dot) {
+        dot.className = `w-2 h-2 rounded-full ${
+          color === 'emerald' ? 'bg-emerald-500' : (color === 'amber' ? 'bg-amber-500' : 'bg-slate-400')
+        }`;
+      }
+      if (text) text.textContent = label;
+    }
+        const savedCurrency = localStorage.getItem(CURRENCY_KEY);
+        if (savedCurrency) currency = savedCurrency;
+      } catch (err) {
+        items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+      }
+      updateCurrencyButtons();
+      renderCategoryPills();
+      renderInventory();
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        const now = new Date();
+        document.getElementById('lastUpdatedLabel').textContent =
+          `Last saved: ${now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+      } catch (err) {
+        console.error('Could not save to localStorage:', err);
+      }
+    }
+
+    // =========================================================
+    // 3. CALCULATIONS
+    // =========================================================
+    function computeMetrics(item) {
+      const avgDaily = Number(item.avgDailyUsage) || 0;
+      const current = Number(item.currentStock) || 0;
+      const buffer = Number(item.bufferPct) || 0;
+
+      const forecast7Day = avgDaily * 7 * (1 + buffer / 100);
+      const suggestedOrder = Math.max(0, forecast7Day - current);
+      const roundedOrder = suggestedOrder > 0 ? Math.ceil(suggestedOrder * 10) / 10 : 0;
+
+      let status = 'OK';
+      // Critical if stock is 0 or less than 2 days of usage
+      if (current <= 0 || (avgDaily > 0 && current < avgDaily * 2)) {
+        status = 'Critical';
+      } else if (suggestedOrder > 0) {
+        status = 'Order Soon';
+      }
+
+      const estCost = roundedOrder * (Number(item.unitPrice) || 0);
+
+      return {
+        forecast7Day: Number(forecast7Day.toFixed(1)),
+        suggestedOrder: Number(roundedOrder.toFixed(1)),
+        status,
+        estCost
+      };
+    }
+
+    function formatCurrency(val) {
+      const num = Number(val) || 0;
+      if (currency === 'MMK') {
+        return `${Math.round(num).toLocaleString()} MMK`;
+      }
+      return `${currency} ${num.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    // =========================================================
+    // 4. UI RENDERING
+    // =========================================================
+    function setCurrency(newCurr) {
+      currency = newCurr;
+      localStorage.setItem(CURRENCY_KEY, newCurr);
+      updateCurrencyButtons();
+      renderInventory();
+    }
+
+    function updateCurrencyButtons() {
+      ['AED', 'USD', 'MMK'].forEach(c => {
+        const btn = document.getElementById(`currency${c.charAt(0) + c.slice(1).toLowerCase()}Btn`);
+        if (btn) {
+          if (c === currency) {
+            btn.className = 'px-2.5 py-1.5 rounded-md transition bg-espresso-800 text-white';
+          } else {
+            btn.className = 'px-2.5 py-1.5 rounded-md transition text-slate-600 hover:text-espresso-900';
+          }
+        }
+      });
+      const modalLabel = document.getElementById('modalCurrencyLabel');
+      if (modalLabel) modalLabel.textContent = currency;
+    }
+
+    function setOrderOnlyMode(val) {
+      orderOnlyMode = val;
+      const allBtn = document.getElementById('toggleAllBtn');
+      const ordBtn = document.getElementById('toggleOrderBtn');
+      if (val) {
+        ordBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition bg-crema-500 text-white shadow-sm';
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-espresso-900';
+      } else {
+        allBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition bg-white text-espresso-900 shadow-sm';
+        ordBtn.className = 'px-3 py-1.5 rounded-lg text-xs font-medium transition text-slate-600 hover:text-espresso-900';
+      }
+      renderInventory();
+    }
+
+    function selectCategory(cat) {
+      selectedCategory = cat;
+      renderCategoryPills();
+      renderInventory();
+    }
+
+    function renderCategoryPills() {
+      const container = document.getElementById('categoryPills');
+      container.innerHTML = CATEGORIES.map(cat => {
+        const active = cat === selectedCategory;
+        return `
+          <button
+            onclick="selectCategory('${cat}')"
+            class="px-3 py-1.5 rounded-full text-xs font-medium transition border ${
+              active
+                ? 'bg-espresso-800 text-white border-espresso-800 shadow-sm'
+                : 'bg-white text-slate-600 border-espresso-200 hover:bg-espresso-50 hover:text-espresso-900'
+            }"
+          >
+            ${cat}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Critical') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200"><span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>Critical</span>`;
+      }
+      if (status === 'Order Soon') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Order Soon</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>OK</span>`;
+    }
+
+    function renderInventory() {
+      const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+      // Calculate dashboard stats across ALL items
+      let toOrderCount = 0;
+      let criticalCount = 0;
+      let totalEstCost = 0;
+
+      items.forEach(item => {
+        const m = computeMetrics(item);
+        if (m.suggestedOrder > 0) toOrderCount++;
+        if (m.status === 'Critical') criticalCount++;
+        totalEstCost += m.estCost;
+      });
+
+      document.getElementById('statTotalItems').textContent = items.length;
+      document.getElementById('statItemsToOrder').textContent = toOrderCount;
+      document.getElementById('statCriticalItems').textContent = criticalCount;
+      document.getElementById('statEstCost').textContent = formatCurrency(totalEstCost);
+
+      // Filter items for display
+      const filtered = items.filter(item => {
+        const m = computeMetrics(item);
+        if (selectedCategory !== 'All' && item.category !== selectedCategory) return false;
+        if (orderOnlyMode && m.suggestedOrder <= 0) return false;
+        if (query && !item.name.toLowerCase().includes(query) && !item.category.toLowerCase().includes(query)) return false;
+        return true;
+      });
+
+      // Render Desktop Table
+      const tbody = document.getElementById('desktopTableBody');
+      const desktopEmpty = document.getElementById('desktopEmptyState');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = '';
+        desktopEmpty.classList.remove('hidden');
+      } else {
+        desktopEmpty.classList.add('hidden');
+        tbody.innerHTML = filtered.map(item => {
+          const m = computeMetrics(item);
+          const rowHighlight = m.status === 'Critical' ? 'bg-rose-50/30' : '';
+          return `
+            <tr class="${rowHighlight} hover:bg-espresso-50/60 transition">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-espresso-900">${escapeHtml(item.name)}</div>
+                <div class="text-[11px] text-slate-400">Unit: ${escapeHtml(item.unit)} ${item.unitPrice ? `&bull; ${formatCurrency(item.unitPrice)}/${escapeHtml(item.unit)}` : ''}</div>
+              </td>
+              <td class="py-3 px-3">
+                <span class="inline-block px-2 py-0.5 rounded-md bg-espresso-100 text-espresso-700 text-xs font-medium">${escapeHtml(item.category)}</span>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input
+                  type="number" step="0.1" min="0"
+                  value="${item.currentStock}"
+                  onchange="updateInlineField('${item.id}', 'currentStock', this.value)"
+                  class="w-20 text-right px-2 py-1 rounded-lg border border-espresso-200 bg-white text-sm font-medium focus:outline-none focus:ring-2 focus:ring-crema-400"
+                />
+                <span class="text-xs text-slate-400 ml-1">${escapeHtml(item.unit)}</span>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input
+                  type="number" step="0.05" min="0"
+                  value="${item.avgDailyUsage}"
+                  onchange="updateInlineField('${item.id}', 'avgDailyUsage', this.value)"
+                  class="w-20 text-right px-2 py-1 rounded-lg border border-espresso-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-crema-400"
+                />
+              </td>
+              <td class="py-3 px-3 text-right">
+                <input
+                  type="number" step="1" min="0" max="100"
+                  value="${item.bufferPct}"
+                  onchange="updateInlineField('${item.id}', 'bufferPct', this.value)"
+                  class="w-16 text-right px-2 py-1 rounded-lg border border-espresso-200 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-crema-400"
+                />
+              </td>
+              <td class="py-3 px-3 text-right font-medium text-slate-700">
+                ${m.forecast7Day} <span class="text-xs text-slate-400 font-normal">${escapeHtml(item.unit)}</span>
+              </td>
+              <td class="py-3 px-3 text-right font-bold ${m.suggestedOrder > 0 ? 'text-amber-700' : 'text-slate-400'}">
+                ${m.suggestedOrder > 0 ? `${m.suggestedOrder} ${escapeHtml(item.unit)}` : '—'}
+              </td>
+              <td class="py-3 px-3 text-center">
+                ${getStatusBadge(m.status)}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button onclick="openItemModal('${item.id}')" class="p-1.5 rounded-lg text-slate-500 hover:text-espresso-900 hover:bg-espresso-100 transition" title="Edit">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                </button>
+                <button onclick="confirmDeleteItem('${item.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition ml-1" title="Delete/Archive">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+                </button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      // Render Mobile Cards
+      const mobileContainer = document.getElementById('mobileCardsContainer');
+      const mobileEmpty = document.getElementById('mobileEmptyState');
+
+      if (filtered.length === 0) {
+        mobileContainer.innerHTML = '';
+        mobileEmpty.classList.remove('hidden');
+      } else {
+        mobileEmpty.classList.add('hidden');
+        mobileContainer.innerHTML = filtered.map(item => {
+          const m = computeMetrics(item);
+          const borderClass = m.status === 'Critical' ? 'border-rose-300 bg-rose-50/20' : (m.status === 'Order Soon' ? 'border-amber-200' : 'border-espresso-200/80');
+          return `
+            <div class="bg-white rounded-2xl p-4 border ${borderClass} shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="inline-block px-2 py-0.5 rounded-md bg-espresso-100 text-espresso-700 text-[10px] font-semibold uppercase tracking-wide mb-1">${escapeHtml(item.category)}</span>
+                  <h3 class="font-bold text-espresso-900 leading-snug">${escapeHtml(item.name)}</h3>
+                </div>
+                ${getStatusBadge(m.status)}
+              </div>
+
+              <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Current Stock (${escapeHtml(item.unit)})</label>
+                  <input
+                    type="number" step="0.1" min="0"
+                    value="${item.currentStock}"
+                    onchange="updateInlineField('${item.id}', 'currentStock', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-espresso-200 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-crema-400"
+                  />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-500 mb-1">Avg Daily (${escapeHtml(item.unit)})</label>
+                  <input
+                    type="number" step="0.05" min="0"
+                    value="${item.avgDailyUsage}"
+                    onchange="updateInlineField('${item.id}', 'avgDailyUsage', this.value)"
+                    class="w-full px-3 py-2 rounded-xl border border-espresso-200 text-sm focus:outline-none focus:ring-2 focus:ring-crema-400"
+                  />
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between pt-2.5 border-t border-espresso-100 text-xs">
+                <div>
+                  <span class="text-slate-500">7-Day Forecast:</span>
+                  <strong class="text-slate-800 ml-1">${m.forecast7Day} ${escapeHtml(item.unit)}</strong>
+                </div>
+                <div>
+                  <span class="text-slate-500">Order:</span>
+                  <strong class="ml-1 ${m.suggestedOrder > 0 ? 'text-amber-700 text-sm' : 'text-slate-400'}">
+                    ${m.suggestedOrder > 0 ? `${m.suggestedOrder} ${escapeHtml(item.unit)}` : '—'}
+                  </strong>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-end gap-2 pt-1">
+                <button onclick="openItemModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-espresso-50 hover:bg-espresso-100 text-espresso-800 text-xs font-medium transition">
+                  Edit (ပြင်ရန်)
+                </button>
+                <button onclick="confirmDeleteItem('${item.id}')" class="px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition">
+                  Delete (ဖျက်ရန်)
+                </button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // =========================================================
+    // 5. INLINE EDITING & CRUD ACTIONS
+    // =========================================================
+    function updateInlineField(id, field, rawValue) {
+      const idx = items.findIndex(i => i.id === id);
+      if (idx === -1) return;
+      const val = Math.max(0, parseFloat(rawValue) || 0);
+      items[idx][field] = val;
+      saveState();
+      renderInventory();
+    }
+
+    function openItemModal(editId = null) {
+      const modal = document.getElementById('itemModal');
+      const title = document.getElementById('itemModalTitle');
+      document.getElementById('editItemId').value = editId || '';
+      document.getElementById('modalCurrencyLabel').textContent = currency;
+
+      if (editId) {
+        const item = items.find(i => i.id === editId);
+        if (!item) return;
+        title.textContent = 'Edit Item';
+        document.getElementById('itemName').value = item.name;
+        document.getElementById('itemCategory').value = item.category;
+        document.getElementById('itemUnit').value = item.unit;
+        document.getElementById('itemStock').value = item.currentStock;
+        document.getElementById('itemDailyUsage').value = item.avgDailyUsage;
+        document.getElementById('itemBuffer').value = item.bufferPct;
+        document.getElementById('itemPrice').value = item.unitPrice || '';
+      } else {
+        title.textContent = 'Add New Item';
+        document.getElementById('itemForm').reset();
+        document.getElementById('itemBuffer').value = 15;
+      }
+
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeItemModal() {
+      const modal = document.getElementById('itemModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editItemId').value;
+      const newItemData = {
+        name: document.getElementById('itemName').value.trim(),
+        category: document.getElementById('itemCategory').value,
+        unit: document.getElementById('itemUnit').value.trim(),
+        currentStock: Math.max(0, parseFloat(document.getElementById('itemStock').value) || 0),
+        avgDailyUsage: Math.max(0, parseFloat(document.getElementById('itemDailyUsage').value) || 0),
+        bufferPct: Math.max(0, parseFloat(document.getElementById('itemBuffer').value) || 15),
+        unitPrice: Math.max(0, parseFloat(document.getElementById('itemPrice').value) || 0)
+      };
+
+      if (editId) {
+        const idx = items.findIndex(i => i.id === editId);
+        if (idx !== -1) {
+          items[idx] = { ...items[idx], ...newItemData };
+          showToast('Item updated! (ပြင်ဆင်ပြီးပါပြီ)');
+        }
+      } else {
+        items.unshift({ id: Date.now().toString(), ...newItemData });
+        showToast('New item added! (ပစ္စည်းအသစ် ထည့်ပြီးပါပြီ)');
+      }
+
+      saveState();
+      closeItemModal();
+      renderInventory();
+    }
+
+    function confirmDeleteItem(id) {
+      const item = items.find(i => i.id === id);
+      if (!item) return;
+      openConfirmModal(
+        'Remove / Archive Item',
+        `Are you sure you want to remove "${item.name}" from your inventory list?`,
+        () => {
+          items = items.filter(i => i.id !== id);
+          saveState();
+          renderInventory();
+          showToast('Item removed (ဖျက်ပြီးပါပြီ)');
+        }
+      );
+    }
+
+    function confirmResetDefaults() {
+      openConfirmModal(
+        'Reset Sample Data',
+        'This will replace your current inventory with the default coffee bar sample items. Continue?',
+        () => {
+          items = JSON.parse(JSON.stringify(DEFAULT_ITEMS));
+          saveState();
+          renderInventory();
+          showToast('Default sample data restored!');
+        }
+      );
+    }
+
+    // =========================================================
+    // 6. ORDER LIST GENERATOR & CSV EXPORT
+    // =========================================================
+    function openOrderModal() {
+      const orderItems = items
+        .map(item => ({ item, metrics: computeMetrics(item) }))
+        .filter(entry => entry.metrics.suggestedOrder > 0);
+
+      const dateStr = new Date().toLocaleDateString('en-GB', {
+        weekday: 'short', day: '2-digit', month: 'short', year: 'numeric'
+      });
+
+      let text = `COFFEE BAR WEEKLY ORDER LIST\nDate: ${dateStr}\n`;
+      text += `--------------------------------\n`;
+
+      if (orderItems.length === 0) {
+        text += `All stock levels are sufficient for the next 7 days! No items to order.\n`;
+      } else {
+        let totalCost = 0;
+        orderItems.forEach(({ item, metrics }, idx) => {
+          const flag = metrics.status === 'Critical' ? '[CRITICAL] ' : '';
+          text += `${idx + 1}. ${flag}${item.name} — ${metrics.suggestedOrder} ${item.unit}\n`;
+          totalCost += metrics.estCost;
+        });
+        text += `--------------------------------\n`;
+        text += `Total Items to Order: ${orderItems.length}\n`;
+        if (totalCost > 0) {
+          text += `Est. Total Cost: ${formatCurrency(totalCost)}\n`;
+        }
+      }
+
+      document.getElementById('orderTextPreview').value = text;
+      const modal = document.getElementById('orderModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeOrderModal() {
+      const modal = document.getElementById('orderModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyOrderText() {
+      const textarea = document.getElementById('orderTextPreview');
+      textarea.select();
+      textarea.setSelectionRange(0, 99999);
+      try {
+        document.execCommand('copy');
+        showToast('Order list copied! (WhatsApp တွင် Paste လုပ်နိုင်ပါပြီ)');
+      } catch (err) {
+        showToast('Unable to copy automatically. Please select and copy.');
+      }
+    }
+
+    function exportCSV() {
+      const headers = ['Item Name', 'Category', 'Unit', 'Current Stock', 'Avg Daily Usage', 'Buffer %', '7-Day Forecast', 'Suggested Order Qty', 'Status', `Unit Price (${currency})`, `Est. Order Cost (${currency})`];
+      const rows = items.map(item => {
+        const m = computeMetrics(item);
+        return [
+          `"${item.name.replace(/"/g, '""')}"`,
+          `"${item.category}"`,
+          `"${item.unit}"`,
+          item.currentStock,
+          item.avgDailyUsage,
+          item.bufferPct,
+          m.forecast7Day,
+          m.suggestedOrder,
+          m.status,
+          item.unitPrice || 0,
+          m.estCost.toFixed(2)
+        ].join(',');
+      });
+
+      const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows].join('\n');
+      const encodedUri = encodeURI(csvContent);
+      const link = document.createElement('a');
+      const dateFile = new Date().toISOString().slice(0, 10);
+      link.setAttribute('href', encodedUri);
+      link.setAttribute('download', `coffee_inventory_forecast_${dateFile}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('CSV exported! (Excel တွင် ဖွင့်ကြည့်နိုင်ပါပြီ)');
+    }
+
+    // =========================================================
+    // 6B. JSON BACKUP / RESTORE, HISTORY & GOOGLE SHEETS SYNC
+    // =========================================================
+    function exportJSON() {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        currency,
+        items,
+        orderHistory
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `barstock_backup_${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('JSON backup downloaded!');
+    }
+
+    function importJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(String(reader.result || '{}'));
+          if (!Array.isArray(data.items)) {
+            showToast('Invalid backup file format.');
+            return;
+          }
+          items = data.items;
+          if (Array.isArray(data.orderHistory)) orderHistory = data.orderHistory;
+          if (data.currency && ['AED', 'USD', 'MMK'].includes(data.currency)) {
+            currency = data.currency;
+            localStorage.setItem(CURRENCY_KEY, currency);
+            updateCurrencyButtons();
+          }
+          saveState();
+          renderInventory();
+          showToast('Backup restored! (ပြန်လည်ထည့်သွင်းပြီးပါပြီ)');
+        } catch (err) {
+          showToast('Could not read JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function buildOrderSnapshot(note = '') {
+      const lines = items
+        .map(item => ({ item, m: computeMetrics(item) }))
+        .filter(({ m }) => m.suggestedOrder > 0)
+        .map(({ item, m }) => ({
+          name: item.name,
+          unit: item.unit,
+          orderQty: m.suggestedOrder,
+          status: m.status,
+          cost: m.estCost
+        }));
+      const totalOrderCost = lines.reduce((sum, l) => sum + (Number(l.cost) || 0), 0);
+      return {
+        id: 'snap_' + Date.now(),
+        savedAt: new Date().toISOString(),
+        currency,
+        itemCount: lines.length,
+        totalOrderCost,
+        note: note.trim(),
+        lines
+      };
+    }
+
+    function saveOrderSnapshot() {
+      const noteInput = document.getElementById('snapshotNoteInput');
+      const snap = buildOrderSnapshot(noteInput ? noteInput.value : '');
+      orderHistory.unshift(snap);
+      orderHistory = orderHistory.slice(0, 60);
+      if (noteInput) noteInput.value = '';
+      saveState();
+      renderHistoryList();
+      showToast('Order snapshot saved! (မှတ်တမ်းသိမ်းပြီးပါပြီ)');
+      if (sheetWebhookUrl) {
+        pushToGoogleSheet(snap);
+      }
+    }
+
+    function openHistoryModal() {
+      renderHistoryList();
+      const modal = document.getElementById('historyModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeHistoryModal() {
+      const modal = document.getElementById('historyModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function renderHistoryList() {
+      const container = document.getElementById('historyListContainer');
+      if (!orderHistory.length) {
+        container.innerHTML = '<p class="text-xs text-slate-500 text-center py-8">No saved order snapshots yet. (မှတ်တမ်း မရှိသေးပါ)</p>';
+        return;
+      }
+      container.innerHTML = orderHistory.map(snap => {
+        const dt = new Date(snap.savedAt);
+        const label = isNaN(dt.getTime()) ? snap.savedAt : dt.toLocaleString();
+        const preview = (snap.lines || []).slice(0, 3).map(l => `${escapeHtml(l.name)} (${l.orderQty} ${escapeHtml(l.unit)})`).join(', ');
+        return `
+          <div class="rounded-xl border border-espresso-200 bg-espresso-50/40 p-3.5 space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="font-semibold text-xs text-espresso-900">${escapeHtml(label)}</div>
+              <span class="text-xs font-bold text-emerald-700">${escapeHtml(snap.currency || currency)} ${Number(snap.totalOrderCost || 0).toFixed(2)}</span>
+            </div>
+            ${snap.note ? `<div class="text-xs text-espresso-700 font-medium">${escapeHtml(snap.note)}</div>` : ''}
+            <div class="text-[11px] text-slate-500">${snap.itemCount || 0} items: ${preview || 'None'}${(snap.lines || []).length > 3 ? '...' : ''}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openSheetSyncModal() {
+      document.getElementById('sheetWebhookUrl').value = sheetWebhookUrl;
+      const modal = document.getElementById('sheetSyncModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSheetSyncModal() {
+      const modal = document.getElementById('sheetSyncModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyAppsScriptGuide() {
+      const helper = document.createElement('textarea');
+      helper.value = APPS_SCRIPT_TEMPLATE;
+      document.body.appendChild(helper);
+      helper.select();
+      try {
+        document.execCommand('copy');
+        showToast('Code.gs copied!');
+      } catch (e) {
+        showToast('Copy failed.');
+      }
+      document.body.removeChild(helper);
+    }
+
+    async function saveAndTestSheetUrl() {
+      const url = (document.getElementById('sheetWebhookUrl').value || '').trim();
+      sheetWebhookUrl = url;
+      localStorage.setItem(SHEET_URL_KEY, url);
+      if (!url) {
+        updateSyncIndicator('slate', 'Not connected (မချိတ်ဆက်ရသေးပါ)');
+        showToast('Webhook URL cleared.');
+        return;
+      }
+      updateSyncIndicator('amber', 'Testing connection...');
+      try {
+        const res = await fetch(`${url}${url.includes('?') ? '&' : '?'}action=ping`);
+        const data = await res.json();
+        if (data && data.ok) {
+          updateSyncIndicator('emerald', `Connected: ${data.sheetName || 'Google Sheet'}`);
+          showToast('Connected to Google Sheet!');
+        } else {
+          updateSyncIndicator('amber', 'Check Web App permissions');
+          showToast('Connected, check response.');
+        }
+      } catch (err) {
+        updateSyncIndicator('amber', 'Saved (CORS/auth check needed)');
+        showToast('URL saved. Verify Web App deployment.');
+      }
+    }
+
+    async function pullFromGoogleSheet() {
+      if (!sheetWebhookUrl) {
+        showToast('Enter your Apps Script Web App URL first.');
+        return;
+      }
+      updateSyncIndicator('amber', 'Pulling from Google Sheet...');
+      try {
+        const res = await fetch(`${sheetWebhookUrl}${sheetWebhookUrl.includes('?') ? '&' : '?'}action=pull`);
+        const data = await res.json();
+        if (data && Array.isArray(data.items) && data.items.length) {
+          items = data.items;
+          if (Array.isArray(data.history) && data.history.length) {
+            orderHistory = data.history;
+          }
+          saveState();
+          renderInventory();
+          updateSyncIndicator('emerald', 'Pulled latest Sheet data');
+          showToast('Pulled from Google Sheet!');
+        } else {
+          updateSyncIndicator('amber', 'Sheet had no rows yet');
+          showToast('No items found in Sheet.');
+        }
+      } catch (err) {
+        updateSyncIndicator('amber', 'Pull failed (check access)');
+        showToast('Pull failed. Check Apps Script access.');
+      }
+    }
+
+    async function pushToGoogleSheet(snapshot = null) {
+      if (!sheetWebhookUrl) {
+        showToast('Enter your Apps Script Web App URL first.');
+        return;
+      }
+      updateSyncIndicator('amber', 'Pushing to Google Sheet...');
+      try {
+        await fetch(sheetWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ items, snapshot })
+        });
+        updateSyncIndicator('emerald', `Synced ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`);
+        showToast('Pushed to Google Sheet!');
+      } catch (err) {
+        updateSyncIndicator('amber', 'Sync error');
+        showToast('Could not push to Google Sheet.');
+      }
+    }
+
+    // =========================================================
+    // 7. CONFIRM MODAL & TOAST HELPERS
+    // =========================================================
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onConfirm;
+      const modal = document.getElementById('confirmModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+
+      const btn = document.getElementById('confirmActionBtn');
+      btn.onclick = () => {
+        if (confirmCallback) confirmCallback();
+        closeConfirmModal();
+      };
+    }
+
+    function closeConfirmModal() {
+      const modal = document.getElementById('confirmModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      confirmCallback = null;
+    }
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = msg;
+      toast.classList.remove('translate-y-20', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add('translate-y-20', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Start app
+    window.addEventListener('DOMContentLoaded', loadState);
+  </script>
+</body>
+</html>
